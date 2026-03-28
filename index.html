@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SpendTracker</title>
+
+  <!-- Google Fonts: DM Sans (UI text) + DM Mono (numbers) -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- All styles live in style.css -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- =====================================================
+       HOME PAGE
+       Shows: daily summary, range filter, week chart,
+              quick-add, category breakdown, transaction list
+  ====================================================== -->
+  <div class="page active" id="page-home">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-greeting">Good day,</div>
+        <div class="topbar-name">Anush 👋</div>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" onclick="toggleDark()" title="Toggle dark mode">🌙</div>
+        <div class="icon-btn" onclick="showPage('page-settings')">⚙️</div>
+      </div>
+    </div>
+
+    <!-- Daily summary banner (filled by JS) -->
+    <div class="daily-banner" id="daily-banner">
+      <div class="db-icon">📊</div>
+      <div class="db-text">
+        <div class="db-title" id="db-title">Daily Summary</div>
+        <div class="db-sub"  id="db-sub">Loading...</div>
+      </div>
+      <button class="db-close" onclick="document.getElementById('daily-banner').style.display='none'">×</button>
+    </div>
+
+    <!-- Big summary card (total + NPR + top categories) -->
+    <div class="summary-card">
+      <div class="sc-badge" id="sc-badge">Today</div>
+      <div class="sc-label"  id="sc-label">Total spending</div>
+      <div class="sc-amount" id="sc-amount">$0.00</div>
+      <div class="sc-npr"    id="sc-npr">≈ NPR 0</div>
+      <div class="sc-sub"    id="sc-sub">0 transactions</div>
+      <div class="sc-cats"   id="sc-cats"></div>
+    </div>
+
+    <!-- Date range buttons + custom day input -->
+    <div class="range-row">
+      <button class="rng-btn active" onclick="setRange(1, this)">Today</button>
+      <button class="rng-btn"        onclick="setRange(2, this)">2d</button>
+      <button class="rng-btn"        onclick="setRange(7, this)">7d</button>
+      <div class="rng-custom">
+        <input type="number" id="custom-days" min="1" max="999" placeholder="—">
+        <span>days</span>
+        <button class="rng-go" onclick="applyCustom()">Go</button>
+      </div>
+    </div>
+
+    <!-- Smart insight banner (filled by JS) -->
+    <div class="insight-banner" id="insight-banner">
+      <div class="insight-icon" id="insight-icon">💡</div>
+      <div class="insight-text" id="insight-text">Add your first expense to see insights.</div>
+    </div>
+
+    <!-- 7-day bar chart -->
+    <div class="section">
+      <div class="sec-title">This week</div>
+      <div class="week-card">
+        <div class="week-bars" id="week-bars"></div>
+      </div>
+    </div>
+
+    <!-- Quick add chips (auto-generated from frequent expenses) -->
+    <div class="sec-title" style="padding: 0 16px 7px;">Quick add</div>
+    <div class="quick-row" id="quick-row"></div>
+
+    <!-- Category breakdown -->
+    <div class="section">
+      <div class="sec-title">By category</div>
+      <div class="cat-list" id="cat-list"></div>
+    </div>
+
+    <!-- Recent transactions -->
+    <div class="section">
+      <div class="sec-title">Transactions</div>
+      <div class="tx-list" id="tx-list"></div>
+    </div>
+
+  </div><!-- /page-home -->
+
+
+  <!-- =====================================================
+       STATS PAGE
+       Shows: summary cards, budget bar, savings tracker,
+              CAD→NPR converter
+  ====================================================== -->
+  <div class="page" id="page-stats">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-greeting">Overview</div>
+        <div class="topbar-name">Stats</div>
+      </div>
+    </div>
+
+    <!-- 4 summary metric cards (filled by JS) -->
+    <div class="section">
+      <div class="sec-title">Summary</div>
+      <div class="stats-grid" id="stats-grid"></div>
+    </div>
+
+    <!-- Monthly budget progress (filled by JS) -->
+    <div class="section">
+      <div class="sec-title">Monthly budget</div>
+      <div class="budget-card" id="budget-card"></div>
+    </div>
+
+    <!-- Back-home savings tracker (filled by JS) -->
+    <div class="section">
+      <div class="sec-title">🇳🇵 Back home savings</div>
+      <div class="savings-card" id="savings-card"></div>
+    </div>
+
+    <!-- CAD → NPR converter -->
+    <div class="section">
+      <div class="sec-title">CAD → NPR Converter</div>
+      <div class="converter-card">
+        <div class="conv-row">
+          <span class="conv-label" style="text-align:right;">CAD $</span>
+          <input class="conv-input" type="number" id="conv-cad" value="1" oninput="convertCAD()">
+        </div>
+        <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:4px;">
+          <span style="font-size:13px; color:var(--muted);">= NPR</span>
+          <span class="conv-result" id="conv-result">0</span>
+        </div>
+        <div class="conv-rate-row">
+          <span class="conv-rate-lbl">Exchange rate: 1 CAD =</span>
+          <input class="conv-rate-input" type="number" id="conv-rate" value="90.5" oninput="convertCAD()">
+          <span class="conv-rate-lbl">NPR</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-stats -->
+
+
+  <!-- =====================================================
+       HISTORY PAGE
+       Shows: all transactions with a category filter
+  ====================================================== -->
+  <div class="page" id="page-history">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-greeting">All time</div>
+        <div class="topbar-name">History</div>
+      </div>
+      <div class="topbar-right">
+        <!-- Category filter dropdown (options added dynamically by JS) -->
+        <select id="hist-filter" class="form-input" style="width:auto; padding:6px 10px; font-size:12px;" onchange="renderHistory()">
+          <option value="all">All categories</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="tx-list" id="hist-list"></div>
+    </div>
+
+  </div><!-- /page-history -->
+
+
+  <!-- =====================================================
+       SETTINGS PAGE
+       Shows: budget, savings goal, name, dark mode,
+              recurring expenses, danger zone
+  ====================================================== -->
+  <div class="page" id="page-settings">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-greeting">Preferences</div>
+        <div class="topbar-name">Settings</div>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" onclick="showPage('page-home')">✕</div>
+      </div>
+    </div>
+
+    <!-- User preferences -->
+    <div class="section">
+      <div class="settings-list">
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-lbl">Monthly budget</div>
+            <div class="setting-sub">CAD limit per month</div>
+          </div>
+          <input class="setting-input" type="number" id="set-budget"
+                 placeholder="e.g. 500"
+                 oninput="saveSetting('budget', this.value)">
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-lbl">Savings goal</div>
+            <div class="setting-sub">Back home target (CAD)</div>
+          </div>
+          <input class="setting-input" type="number" id="set-savings-goal"
+                 placeholder="e.g. 200"
+                 oninput="saveSetting('savingsGoal', this.value)">
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-lbl">Your name</div>
+            <div class="setting-sub">Shown in greeting</div>
+          </div>
+          <input class="setting-input" type="text" id="set-name"
+                 placeholder="Anush"
+                 style="font-family: var(--font);"
+                 oninput="saveSetting('name', this.value); updateGreeting()">
+        </div>
+
+        <div class="setting-row">
+          <div><div class="setting-lbl">Dark mode</div></div>
+          <button class="toggle" id="dark-toggle" onclick="toggleDark()"></button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Recurring expenses list -->
+    <div class="section">
+      <div class="sec-title">Recurring expenses</div>
+      <div class="recurring-list" id="rec-list"></div>
+      <button class="submit-btn" style="margin-top:8px;" onclick="openRecModal()">+ Add recurring</button>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="section">
+      <div class="sec-title">Danger zone</div>
+      <button class="submit-btn" style="background:var(--red); margin-top:0;" onclick="clearAll()">Clear all data</button>
+    </div>
+
+  </div><!-- /page-settings -->
+
+
+  <!-- =====================================================
+       BOTTOM NAVIGATION BAR
+  ====================================================== -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-home"    onclick="showPage('page-home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+      <span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" id="nav-stats"   onclick="showPage('page-stats')">
+      <span class="nav-icon">📈</span>
+      <span class="nav-label">Stats</span>
+      <span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" id="nav-history" onclick="showPage('page-history')">
+      <span class="nav-icon">🕐</span>
+      <span class="nav-label">History</span>
+      <span class="nav-dot"></span>
+    </button>
+  </div>
+
+  <!-- Floating action button (+ to add expense) -->
+  <button class="fab" onclick="openModal()" id="fab">+</button>
+
+</div><!-- /app -->
+
+
+<!-- =====================================================
+     MODAL: Add Expense
+     Triggered by the FAB button
+====================================================== -->
+<div class="overlay" id="modal" onclick="closeOnOverlay(event, 'modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add expense</div>
+
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input class="form-input" type="text" id="inp-desc" placeholder="e.g. Tim Hortons coffee">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (CAD $)</label>
+        <input class="form-input" type="number" id="inp-amt" step="0.01" min="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" type="date" id="inp-date">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <div class="cat-chips" id="modal-cats"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <input class="form-input" type="text" id="inp-note" placeholder="Any extra details...">
+    </div>
+
+    <button class="submit-btn" onclick="addExpense()">Add expense</button>
+  </div>
+</div>
+
+
+<!-- =====================================================
+     MODAL: Add Recurring Expense
+     Triggered from Settings page
+====================================================== -->
+<div class="overlay" id="rec-modal" onclick="closeOnOverlay(event, 'rec-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add recurring expense</div>
+
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" type="text" id="rec-name" placeholder="e.g. Rent, Transit Pass">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (CAD $)</label>
+        <input class="form-input" type="number" id="rec-amt" placeholder="0.00" step="0.01">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Day of month</label>
+        <input class="form-input" type="number" id="rec-day" min="1" max="28" placeholder="1">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <div class="cat-chips" id="rec-cats"></div>
+    </div>
+
+    <button class="submit-btn" onclick="addRecurring()">Save recurring</button>
+  </div>
+</div>
+
+
+<!-- Toast notification (shown briefly after actions) -->
+<div class="toast" id="toast"></div>
+
+
+<!-- All JavaScript lives in app.js -->
+<script src="app.js"></script>
+
+</body>
+</html>
